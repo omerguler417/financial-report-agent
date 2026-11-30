@@ -10,7 +10,7 @@ NUMBER = re.compile(r"(?<![\w.,])([-−])?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(\s?%)
 # CLAUDE.md: "expensive", "cheap" and "fairly priced" are allowed only beside a named benchmark (peers or the company's own history);
 # a mispricing claim, a recommendation or a price target is never allowed.
 RELATIVE = re.compile(r"\b(cheap|expensive|fairly (?:priced|valued))\b", re.I)
-BENCHMARK = re.compile(r"\b(?:relative to|compared (?:with|to)|against|versus|vs\.?)\s+(?:the |its |their )?(?:own )?(?:[\w-]+ ){0,3}?"
+BENCHMARK = re.compile(r"\bon (?:a )?peers?(?: basis)?\b|\b(?:relative to|compared (?:with|to)|against|versus|vs\.?)\s+(?:the |its |their )?(?:own )?(?:[\w-]+ ){0,3}?"
                        r"(?:peers?|peer (?:group|median)|history|historical (?:median|average|range)|median|average|past|"
                        r"(?:trading )?range)\b", re.I)
 VERDICT = re.compile(r"\b(under-?valued|over-?valued|bargain|should (?:buy|sell|hold)|(?:buy|sell|hold|investment) (?:rating|recommendation|signal)s?"

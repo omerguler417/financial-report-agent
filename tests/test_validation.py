@@ -446,3 +446,11 @@ def test_a_valuation_word_must_match_pythons_verdict_for_its_benchmark():
     assert V.verdict_issues(wrong[0], {}) == []  # no valuation summary: nothing to compare with
     [s] = V.check_statements([statement(wrong[1], {"indicator": "pe"})], READ, RESULTS, "TTM to Q3 2026", verdicts=verdicts)
     assert not s["verified"] and "expensive" in s["issues"][0]
+
+
+def test_on_peers_names_the_benchmark():
+    # live Microsoft run (30 November 2026): "On peers, the result is expensive because ..." was taken as an unbenchmarked verdict
+    for text in ("On peers, the result is expensive because every multiple sits above the benchmark.",
+                 "On a peer basis the shares look expensive."):
+        assert V.wording_issues(text) == [], text
+    assert V.wording_issues("With a P/E above the peer median, the shares look expensive.")  # mentioning peers is not enough

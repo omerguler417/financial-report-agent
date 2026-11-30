@@ -202,7 +202,9 @@ def test_a_commentary_citation_without_its_period_takes_the_period_its_section_u
     def answer(task, data):
         if task != "write_commentary":
             return original(task, data)
-        section = next(x for x in data["sections"] if x["group"] == group)
+        section = next((x for x in data["sections"] if x["group"] == group), None)
+        if section is None:  # the follow-up request for the sections it left out: nothing more to add
+            return {"sections": [], "valuation": []}
         return {"sections": [{"group": group, "headline": {"text": "A headline.", "citations": [section["cite_as"]]},
                               "paragraph": [{"text": "The measure is explained here.",
                                              "citations": [section["cite_as"], {"indicator": cite["indicator"]}]}]}], "valuation": []}
@@ -266,6 +268,31 @@ def test_commentary_is_kept_when_the_model_writes_section_names_or_layout_a_litt
     groups = [g["group"] for g in comparisons.build({"agent1": a1})["groups"]]
     assert sorted(a3["commentary"]["sections"]) == sorted(groups)  # every section kept, under our own names
     assert a3["commentary"]["valuation"] and all(s["verified"] for s in a3["commentary"]["valuation"])
+
+
+def test_sections_the_model_left_out_are_asked_for_once_more(tmp_path):
+    # live Microsoft run (30 November 2026): the model wrote commentary for 1 of 7 sections; the rest fell back to plain lines
+    services, context = demo_services(), {}
+    peers = choose_peers(D.TARGET, services, make_settings(tmp_path))
+    a1 = agent1.run(COMPANY, peers, services, ON, context)
+    a2 = agent2.run(COMPANY, services, ON, context)
+    original = services.model.ask
+    asked = []
+
+    def answer(task, data):
+        out = original(task, data)
+        if task == "write_commentary":
+            asked.append([x["group"] for x in data["sections"]])
+            if len(asked) == 1:  # the first answer covers only the first section and has no valuation explanation
+                out = {"sections": out["sections"][:1], "valuation": []}
+        return out
+    services.model.ask = answer
+    a3 = agent3.run({**COMPANY, "exchange": "NYSE"}, a1, a2, services, context)
+    from backend import comparisons
+    groups = [g["group"] for g in comparisons.build({"agent1": a1})["groups"]]
+    assert len(asked) == 2 and asked[1] == groups[1:]  # asked once more, for the missing sections only
+    assert sorted(a3["commentary"]["sections"]) == sorted(groups) and a3["commentary"]["valuation"]
+    assert all(s["verified"] for c in a3["commentary"]["sections"].values() for s in c["paragraph"])
 
 
 def data_group(a3):
@@ -546,3 +573,11 @@ def test_the_valuation_commentary_explains_instead_of_repeating_the_summary():
     # a live Coca-Cola run (28 November 2026): two of three sentences repeated the Python summary word for word
     text = prompts.TASKS["write_commentary"]["instructions"]
     assert "do not repeat its sentences" in text
+
+
+def test_the_commentary_prompt_gives_no_example_verdict_to_copy():
+    # live Microsoft runs (30 November 2026): three times the model wrote the prompt's example "broadly fairly priced against its own
+    # 5-year history" although Python's verdict was cheap; the label must come from the data
+    text = prompts.TASKS["write_commentary"]["instructions"]
+    assert "broadly fairly priced against its own" not in text and "expensive relative to its peers'" not in text
+    assert "label field" in text

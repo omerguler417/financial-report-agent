@@ -85,8 +85,9 @@ TASKS = {
             "adding an indicator's cite_as when you quote that indicator. Vary the wording between sections; do not repeat the lines "
             "word for word. Then, in valuation, write two or three sentences explaining the valuation summary in the data (the report "
             "already shows it, so do not repeat its sentences: say which multiples drive the result and what could explain it), keeping its "
-            "labels and benchmarks exactly (for example 'expensive relative to its peers', 'broadly fairly priced against its own "
-            "5-year history'), citing its cite_as object, and saying what could explain the result. Never give a buy, sell or hold view."
+            "verdicts exactly: for each part of the valuation summary, use the word in its label field (expensive, cheap or fairly priced) "
+            "with that part's benchmark, never another word; citing its cite_as object, and saying what could explain the result. "
+            "Never give a buy, sell or hold view."
         ),
         "answer_format": {"sections": [{"group": "", "headline": {"text": "", "citations": [{"doc_id": "", "page": 0}]},
                                         "paragraph": [{"text": "", "citations": [{"doc_id": "", "page": 0}]}]}],

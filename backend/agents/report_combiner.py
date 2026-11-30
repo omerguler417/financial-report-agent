@@ -151,26 +151,33 @@ def write_commentary(company: dict, agent1: dict, services, read: dict, results:
                          for i, g in enumerate(groups)],
             "valuation_summary": {"parts": [{"against": p["benchmark"], "label": p["label"], "text": p["text"]} for p in valuation["parts"]],
                                   "overall": valuation["overall"], "cite_as": {"doc_id": LINES_DOC, "page": len(pages)}}}
-    request = prompts.build("write_commentary", data)
-    answer = services.model.ask(request["task"], request["data"])
     known = {_key(g["group"]): i for i, g in enumerate(groups)}  # "DEBT & LIQUIDITY" is "Debt and liquidity"
-    given = answer.get("sections")
-    if isinstance(given, dict) and not {"headline", "paragraph"} & set(given):  # {"Valuation": {...}, ...}: names as keys
-        given = [{**v, "group": k} for k, v in given.items() if isinstance(v, dict)]
-    sections = {}
-    for item in validation.as_list(given):
-        if not isinstance(item, dict):
-            continue
-        name = next((item.get(k) for k in ("group", "section", "title", "name") if item.get(k)), "")
-        section = known.get(_key(str(name)))
-        if section is None or groups[section]["group"] in sections:
-            continue
-        headline = checked(item.get("headline"), section)
-        paragraph = checked(item.get("paragraph"), section)
-        if headline or paragraph:
-            sections[groups[section]["group"]] = {"headline": headline[0] if headline else None, "paragraph": paragraph}
-    said = next((answer.get(k) for k in ("valuation", "valuation_summary", "valuation_commentary") if answer.get(k)), None)
-    return {"sections": sections, "valuation": checked(said, len(groups)) if valuation["parts"] else []}
+    sections: dict = {}
+    explained: list = []
+    for attempt in range(2):  # a model sometimes answers for one section only: the missing ones are asked for once more
+        missing = [s_ for s_ in data["sections"] if s_["group"] not in sections]
+        if not missing and (explained or not valuation["parts"]):
+            break
+        request = prompts.build("write_commentary", {**data, "sections": missing})
+        answer = services.model.ask(request["task"], request["data"])
+        given = answer.get("sections")
+        if isinstance(given, dict) and not {"headline", "paragraph"} & set(given):  # {"Valuation": {...}, ...}: names as keys
+            given = [{**v, "group": k} for k, v in given.items() if isinstance(v, dict)]
+        for item in validation.as_list(given):
+            if not isinstance(item, dict):
+                continue
+            name = next((item.get(k) for k in ("group", "section", "title", "name") if item.get(k)), "")
+            section = known.get(_key(str(name)))
+            if section is None or groups[section]["group"] in sections:
+                continue
+            headline = checked(item.get("headline"), section)
+            paragraph = checked(item.get("paragraph"), section)
+            if headline or paragraph:
+                sections[groups[section]["group"]] = {"headline": headline[0] if headline else None, "paragraph": paragraph}
+        said = next((answer.get(k) for k in ("valuation", "valuation_summary", "valuation_commentary") if answer.get(k)), None)
+        if said and not explained and valuation["parts"]:
+            explained = checked(said, len(groups))
+    return {"sections": sections, "valuation": explained}
 
 
 def run(company: dict, agent1: dict, agent2: dict, services, context: dict, questions: list[str] | None = None) -> dict:
