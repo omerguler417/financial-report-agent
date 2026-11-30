@@ -178,8 +178,11 @@ def run(company: dict, agent1: dict, agent2: dict, services, context: dict, ques
     request = prompts.build("combine_report", _payload(company, agent1, agent2, results))
     answer = services.model.ask(request["task"], request["data"])
 
+    # Python's valuation verdict per benchmark: a sentence calling the company cheap or expensive must agree with it
+    verdicts = {p["benchmark"]: p["label"] for p in comparisons.build({"agent1": agent1})["valuation"]["parts"]}
+
     def check(statements: list[dict], pages: dict | None = None) -> list[dict]:
-        checked = validation.check_statements(statements, pages or read, results, agent1["indicators"]["current_period"])
+        checked = validation.check_statements(statements, pages or read, results, agent1["indicators"]["current_period"], verdicts=verdicts)
         for s in checked:
             s["based_on"] = sorted({_origin(c, read) for c in s["citations"]})
         return checked

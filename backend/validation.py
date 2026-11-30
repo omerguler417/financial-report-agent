@@ -341,7 +341,32 @@ def _peer_history_issues(text: str, results: list[dict]) -> list[str]:
     return issues
 
 
-def check_statements(statements: list[dict], read: dict, results: list[dict], current_period: str | None = None) -> list[dict]:
+VERDICT_WORD = re.compile(r"\b(not\s+)?(?:(?:broadly|roughly)\s+)?(cheap|expensive|fairly (?:priced|valued))\b", re.I)
+PEERS_NAMED = re.compile(r"\bpeer", re.I)
+OWN_HISTORY_NAMED = re.compile(r"\b(?:history|historical|past|own\s+(?:[\w-]+\s+){0,2}?(?:median|medians|range|average))\b", re.I)
+
+
+def verdict_issues(text: str, verdicts: dict) -> list[str]:
+    """A sentence that calls the company expensive, cheap or fairly priced against a named benchmark must agree with Python's
+    verdict for that benchmark ({"peers": "expensive", "own history": "cheap"}). "Not cheap" contradicts only a cheap verdict."""
+    issues = []
+    for clause in _clauses(text) if verdicts else []:
+        benchmark = "peers" if PEERS_NAMED.search(clause) else "own history" if OWN_HISTORY_NAMED.search(clause) else None
+        if benchmark not in verdicts:
+            continue
+        expected = verdicts[benchmark]
+        for m in VERDICT_WORD.finditer(clause):
+            said = "fairly priced" if m.group(2).lower().startswith("fairly") else m.group(2).lower()
+            if bool(m.group(1)) == (said != expected):
+                continue
+            where = "relative to its peers" if benchmark == "peers" else "against its own history"
+            issues.append(f"Verdict: the sentence says {m.group(0).strip()} {where}, but the valuation summary's comparison gives "
+                          f"{expected}.")
+    return issues
+
+
+def check_statements(statements: list[dict], read: dict, results: list[dict], current_period: str | None = None,
+                     verdicts: dict | None = None) -> list[dict]:
     """results: calculated indicator results as dicts ({indicator, period, value, unit, ...}); current_period: the analysis's
     current period, used when a citation of a result gives none."""
     checked = []
@@ -388,6 +413,7 @@ def check_statements(statements: list[dict], read: dict, results: list[dict], cu
         issues += wording_issues(s.get("text", "")) + wording_issues(str(s.get("title") or ""))  # a risk's short title too
         issues += direction_issues(s.get("text", ""), results)
         issues += _peer_history_issues(s.get("text", ""), results)
+        issues += verdict_issues(s.get("text", ""), verdicts or {})  # verdicts: Python's valuation summary, per benchmark
         extra = {k: v for k, v in s.items() if k not in ("text", "citations", "verified", "label", "issues")}
         checked.append({**extra, "text": str(s.get("text", "")), "citations": citations, "verified": not issues,
                         "label": "verified" if not issues else "unverified", "issues": issues})

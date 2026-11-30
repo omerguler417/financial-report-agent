@@ -426,3 +426,23 @@ def test_citation_markers_written_into_the_text_are_removed():
     assert s["text"] == "The P/E is 9.73x." and s["verified"], s
     [s] = V.check_statements([statement("The P/E is 9.73x (cite_as: pe).", {"indicator": "pe"})], READ, RESULTS, "TTM to Q3 2026")
     assert s["text"] == "The P/E is 9.73x."
+
+
+def test_a_valuation_word_must_match_pythons_verdict_for_its_benchmark():
+    # live Microsoft run (30 November 2026): "supports broadly fairly priced against its own 5-year history" while Python said cheap
+    verdicts = {"peers": "expensive", "own history": "cheap"}
+    wrong = ["P/E is below its median, which supports broadly fairly priced against its own 5-year history.",
+             "On these multiples the company looks cheap relative to its peers.",
+             "The shares look expensive against their own five-year median.",
+             "It is not cheap against its own history."]
+    for text in wrong:
+        assert V.verdict_issues(text, verdicts), text
+    right = ["Taken together, the company looks expensive relative to its peers and cheap against its own 5-year history.",
+             "The company is not cheap relative to its peers.",
+             "It trades cheaper than its own history suggests.",  # a comparative is not the verdict
+             "Margins are expensive to maintain."]  # no benchmark named: the wording check handles that
+    for text in right:
+        assert V.verdict_issues(text, verdicts) == [], text
+    assert V.verdict_issues(wrong[0], {}) == []  # no valuation summary: nothing to compare with
+    [s] = V.check_statements([statement(wrong[1], {"indicator": "pe"})], READ, RESULTS, "TTM to Q3 2026", verdicts=verdicts)
+    assert not s["verified"] and "expensive" in s["issues"][0]
