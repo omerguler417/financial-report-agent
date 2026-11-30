@@ -254,3 +254,18 @@ def test_the_overview_shows_only_disagreements_with_two_positions():
 def test_peers_left_out_are_not_mentioned_on_the_website():
     script = (FRONTEND / "app.js").read_text(encoding="utf-8")
     assert "Not used: " not in script and "left out ·" not in script
+
+
+def test_the_overview_opens_with_a_compact_valuation_banner():
+    # 30 November 2026: a banner, not a second summary card; the detail behind a toggle; the advice line as a quiet site footer
+    script = (FRONTEND / "app.js").read_text(encoding="utf-8")
+    overview = script[script.index("function renderOverviewTab"):script.index("// ---------- footnotes")]
+    assert "[valuationBanner(), top, overview" in overview and "valuationCard" not in script
+    banner = script[script.index("function valuationBanner"):]
+    for part in ("valuation-banner", "part.label", "part.phrase", "How this was decided", "v.basis", "v.note", "vb-note"):
+        assert part in banner[:1800], part
+    assert banner.index("vb-why") < banner.index("vb-note")  # the note sits at the bottom, always visible
+    css = (FRONTEND / "styles.css").read_text(encoding="utf-8")
+    assert ".valuation-banner" in css and ".site-foot" in css
+    page = (FRONTEND / "index.html").read_text(encoding="utf-8")
+    assert 'class="site-foot"' in page and "For educational purposes only. Not investment advice." in page

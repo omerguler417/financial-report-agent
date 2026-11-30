@@ -245,6 +245,29 @@ def test_the_valuation_explanation_may_quote_the_sections_it_sums_up(tmp_path):
     assert s["citations"] and all("indicator" in c for c in s["citations"])
 
 
+def test_commentary_is_kept_when_the_model_writes_section_names_or_layout_a_little_differently(tmp_path):
+    # live Microsoft run (30 November 2026): only 1 of 7 sections kept its commentary, and the valuation explanation was empty
+    services, context = demo_services(), {}
+    peers = choose_peers(D.TARGET, services, make_settings(tmp_path))
+    a1 = agent1.run(COMPANY, peers, services, ON, context)
+    a2 = agent2.run(COMPANY, services, ON, context)
+    original = services.model.ask
+
+    def answer(task, data):
+        out = original(task, data)
+        if task == "write_commentary":
+            for item in out["sections"]:  # "Debt and liquidity" -> "DEBT & LIQUIDITY", "Per share and market" -> "per-share and market"
+                item["section"] = item.pop("group").upper().replace(" AND ", " & ").replace("PER SHARE", "PER-SHARE")
+            out = {"sections": {item.pop("section"): item for item in out["sections"]}, "valuation_summary": out["valuation"]}
+        return out
+    services.model.ask = answer
+    a3 = agent3.run({**COMPANY, "exchange": "NYSE"}, a1, a2, services, context)
+    from backend import comparisons
+    groups = [g["group"] for g in comparisons.build({"agent1": a1})["groups"]]
+    assert sorted(a3["commentary"]["sections"]) == sorted(groups)  # every section kept, under our own names
+    assert a3["commentary"]["valuation"] and all(s["verified"] for s in a3["commentary"]["valuation"])
+
+
 def data_group(a3):
     return next(iter(a3["commentary"]["sections"]))
 

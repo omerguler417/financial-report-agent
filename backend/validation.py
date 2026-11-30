@@ -165,6 +165,7 @@ def _strip_references(text: str, read: dict) -> str:
     reference = rf"(?:{'|'.join(ids)}|\d{{10}}-\d{{2}}-\d{{6}})" if ids else r"\d{10}-\d{2}-\d{6}"
     text = re.sub(rf"\s*[\[(][^\])]*{reference}[^\])]*[\])]", "", text)
     text = re.sub(r"\s*\[\s*S?\d{1,3}(?:\s*[,;–-]\s*S?\d{1,3})*\s*\]", "", text)  # footnote markers such as [1], [2, 3] or [S4]
+    text = re.sub(r"\s*[\[(][^\])]*\b(?:indicator|cite_as|doc_id)\s*[:=|][^\])]*[\])]", "", text)  # "[indicator:pe|TTM to Q1 2027]"
     text = re.sub(r"\s{2,}", " ", text)
     return re.sub(r"\s+([.,;:])", r"\1", text).strip()
 

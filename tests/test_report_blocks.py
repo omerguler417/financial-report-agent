@@ -173,7 +173,7 @@ def test_sections_get_agent3s_commentary_and_the_report_ends_with_a_valuation_su
     assert summary[0]["style"] == "lead" and summary[0]["text"].startswith("Taken together")
     table = next(b for b in summary if b["type"] == "table")
     assert table["columns"][:4] == ["Multiple", "Current", "Peer median", "Against peers"] and "±15%" in table["notes"][0]
-    assert summary[-1]["text"] == "This sums up the comparisons in this report. It is not investment advice."
+    assert summary[-1]["text"].startswith("This assessment summarises the relative valuation comparisons")  # 30 November 2026
     old = copy.deepcopy(report)
     del old["agent3"]["commentary"]  # a report saved before commentary existed shows the Python lines instead
     assert not [b for b in report_blocks.build(old)["blocks"] if b["type"] == "commentary"]

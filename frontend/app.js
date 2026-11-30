@@ -734,6 +734,33 @@ function renderMetrics() {
   }));
 }
 
+function valuationBanner() {  // the report's valuation summary at a glance; Python decides each verdict (±15% band)
+  const v = comparisonsView().valuation;
+  if (!v) return null;  // an analysis saved before the summary existed
+  const box = el("div", null, "valuation-banner");
+  box.appendChild(el("div", "Valuation", "vb-label"));
+  const verdicts = el("div", null, "vb-verdicts");
+  if (!v.parts.length) verdicts.appendChild(el("p", v.overall, "vb-none"));
+  for (const part of v.parts) {
+    const item = el("div", null, "vb-item");
+    item.appendChild(el("div", part.label[0].toUpperCase() + part.label.slice(1), "vb-word"));
+    item.appendChild(el("div", part.phrase, "vb-against"));
+    verdicts.appendChild(item);
+  }
+  box.appendChild(verdicts);
+  if (v.parts.length) {
+    const why = el("details", null, "vb-why");
+    why.appendChild(el("summary", "How this was decided"));
+    if (v.basis) why.appendChild(el("p", v.basis, "vb-basis"));
+    const list = el("ul", null, "plain-list");
+    for (const part of v.parts) list.appendChild(el("li", part.text));
+    why.appendChild(list);
+    box.appendChild(why);
+  }
+  if (v.note) box.appendChild(el("p", v.note, "vb-note"));  // always visible, at the bottom
+  return box;
+}
+
 function renderOverviewTab() {
   const r = S.report, a3 = r.agent3, cmp = comparisonsView();
   const overview = card("Summary");
@@ -771,7 +798,7 @@ function renderOverviewTab() {
   side.append(...[keyData, peersChosenCard(r)].filter(Boolean));
   const top = el("div", null, "overview-top");  // as on a research note's first page
   top.append(numbers, side);
-  $("tab-overview").replaceChildren(...[top, overview, questionsCard(), disagreementsCard(), risks].filter(Boolean));
+  $("tab-overview").replaceChildren(...[valuationBanner(), top, overview, questionsCard(), disagreementsCard(), risks].filter(Boolean));
 }
 
 // ---------- footnotes: small numbers by the data, one expandable "Sources" box per card ----------

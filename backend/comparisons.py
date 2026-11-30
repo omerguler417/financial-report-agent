@@ -217,14 +217,29 @@ def _valuation_part(benchmark: str, phrase: str, against: str, rows: list[dict],
         return None
     counts = {k: sum(r["position"] == k for r in rows) for k in ("above", "below", "within")}
     label = "expensive" if counts["above"] > n / 2 else "cheap" if counts["below"] > n / 2 else "fairly priced"
+    def named(position):  # "P/E -30.1%, P/B -34.0%": the multiples on one side, each with its difference
+        return [f"{r['name']} {r['difference']}" for r in rows if r["position"] == position]
+
+    def joined(items):
+        return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
     if label == "fairly priced":
-        text = (f"Of its {n} valuation multiples, {counts['above']} {'is' if counts['above'] == 1 else 'are'} more than 15% above {against}, "
-                f"{counts['below']} more than 15% below and {counts['within']} within 15%")
+        parts = [f"{counts['above']} {'is' if counts['above'] == 1 else 'are'} more than 15% above {against}"
+                 + (f" ({', '.join(named('above'))})" if counts["above"] else ""),
+                 f"{counts['below']} more than 15% below" + (f" ({', '.join(named('below'))})" if counts["below"] else ""),
+                 f"{counts['within']} within 15%" + (f" ({', '.join(named('within'))})" if counts["within"] else "")]
+        text = f"Of its {n} valuation multiples, {parts[0]}, {parts[1]} and {parts[2]}"
     else:
         side = "above" if label == "expensive" else "below"
-        listed = ", ".join(f"{r['name']} {r['difference']}" for r in rows if r["position"] == side)
+        other = "below" if side == "above" else "above"
         count = ("Both" if n == 2 else f"All {n}") if counts[side] == n else f"{counts[side]} of its {n}"
-        text = f"{count} valuation multiples are more than 15% {side} {against} ({listed})"
+        text = f"{count} valuation multiples are more than 15% {side} {against} ({', '.join(named(side))})"
+        rest = []  # the multiples that do not point the same way, so none is left out
+        for position, words in (("within", "within 15%"), (other, f"more than 15% {other}")):
+            items = [f"{r['name']} ({r['difference']})" for r in rows if r["position"] == position]
+            if items:
+                rest.append(f"{joined(items)} {'is' if len(items) == 1 else 'are'} {words}")
+        if rest:
+            text += "; " + " and ".join(rest)
     text += f"; on this measure the company looks {LABEL_WORDS[label]} {phrase}."
     return {"benchmark": benchmark, "label": label, "phrase": phrase, "text": text, "rows": rows, "cites": cites}
 
@@ -255,7 +270,10 @@ def valuation_summary(current: dict, comparison: dict, horizon: int) -> dict:
     else:
         overall = "Taken together, the company looks " + " and ".join(f"{LABEL_WORDS[p['label']]} {p['phrase']}" for p in parts) + "."
     return {"band": BAND, "parts": parts, "overall": overall,
-            "note": "This sums up the comparisons in this report. It is not investment advice."}
+            "basis": ("Measured on five valuation multiples: P/E, EV/EBITDA, EV/sales, P/B and P/FCF. A multiple within ±15% of its "
+                      "benchmark counts as in line."),
+            "note": ("This assessment summarises the relative valuation comparisons in this report and does not constitute "
+                     "investment advice.")}
 
 
 def build(report: dict) -> dict:

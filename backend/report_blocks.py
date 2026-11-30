@@ -252,7 +252,8 @@ def _valuation_section(valuation: dict, written: list[dict]) -> list[dict]:
     verified = [s for s in written if s.get("verified")]
     if verified:
         out.append(_commentary_block(verified))
-    out.append({"type": "paragraph", "style": "note", "text": valuation["note"]})
+    if valuation.get("note"):
+        out.append({"type": "paragraph", "style": "note", "text": valuation["note"]})
     return out
 
 

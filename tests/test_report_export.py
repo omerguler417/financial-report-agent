@@ -101,7 +101,7 @@ def test_both_files_show_the_commentary_and_the_valuation_summary(demo):
     first = next(b for b in view["blocks"] if b["type"] == "commentary" and b["headline"])
     for text in (pdf, body):
         assert first["headline"] in text and first["text"][:60] in text and "calculations in Appendix A" in text  # its footnote
-        assert "Taken together, the company looks" in text and "It is not investment advice." in text and "Against own history" in text
+        assert "Taken together, the company looks" in text and "Against own history" in text and "does not constitute investment advice" in text
 
 
 def test_both_files_give_footnote_numbers_and_each_sections_sources_not_a_source_line_per_point(demo):

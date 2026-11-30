@@ -165,3 +165,21 @@ def test_the_valuation_summary_labels_the_multiples_against_peers_and_own_histor
     assert [p["label"] for p in cheap["parts"]] == ["cheap"] and cheap["parts"][0]["text"].startswith("Both valuation multiples are")
     none = comparisons.build(report([result("pe", "P/E", 10.0, "x")], [row("pe", 20.0, 3, list("ABC"))]))["valuation"]
     assert none["parts"] == [] and "Not enough" in none["overall"]  # one multiple is not enough to sum up
+
+
+def test_the_valuation_summary_says_what_it_is_based_on_and_names_every_multiple():
+    # 30 November 2026: a basis line and a professional note; each line names all the multiples, not only the winning side
+    current = [result("pe", "P/E", 10.0, "x"), result("pb", "P/B", 2.0, "x"), result("ev_sales", "EV/sales", 9.5, "x"),
+               result("ev_ebitda", "EV/EBITDA", 30.0, "x"), result("p_fcf", "P/FCF", 5.0, "x")]
+    comparison = [row("pe", 20.0, 3, list("ABC")), row("pb", 4.0, 3, list("ABC")), row("ev_sales", 10.0, 3, list("ABC")),
+                  row("ev_ebitda", 20.0, 3, list("ABC")), row("p_fcf", 10.0, 3, list("ABC"))]
+    out = comparisons.build(report(current, comparison))["valuation"]
+    assert out["basis"] == ("Measured on five valuation multiples: P/E, EV/EBITDA, EV/sales, P/B and P/FCF. A multiple within ±15% of "
+                            "its benchmark counts as in line.")
+    assert out["note"] == ("This assessment summarises the relative valuation comparisons in this report and does not constitute "
+                           "investment advice.")
+    [peers] = out["parts"]
+    assert peers["label"] == "cheap"
+    assert peers["text"] == ("3 of its 5 valuation multiples are more than 15% below the peer median (P/E -50.0%, P/B -50.0%, P/FCF -50.0%); "
+                             "EV/sales (-5.0%) is within 15% and EV/EBITDA (+50.0%) is more than 15% above; on this measure the "
+                             "company looks cheap relative to its peers.")

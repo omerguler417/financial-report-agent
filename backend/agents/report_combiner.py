@@ -1,6 +1,8 @@
 # Agent 3: combines Agents 1 and 2 into one report: an overview, where the sources disagree (each position labelled with who said it),
 # the main risks, commentary on each comparison section and on the valuation summary, and, built in Python, what is missing, what could not be verified, and the limitations. It never calculates: every
 # number must come from a cited source or a Python result, and every statement is checked like the other agents' statements.
+import re
+
 from backend import comparisons, prompts, report_blocks, retrieval, validation
 from backend.report_reader import Page
 
@@ -97,6 +99,11 @@ LINES_DOC = "comparison-lines"
 SUMMED_UP = ("Valuation", "Historical comparison")  # the Python comparison lines, shown to the checker as one page per section
 
 
+def _key(name: str) -> str:
+    """A section name as the model may write it, reduced to compare: "DEBT & LIQUIDITY", "Per-share and market"."""
+    return re.sub(r"[^a-z]", "", name.lower().replace("&", "and"))
+
+
 def _with_period(citation, section_cites: list[dict]):
     """A citation of a calculated result without a period gets the period the section's comparison lines used for it."""
     if not isinstance(citation, dict) or "indicator" not in citation or citation.get("period"):
@@ -146,17 +153,24 @@ def write_commentary(company: dict, agent1: dict, services, read: dict, results:
                                   "overall": valuation["overall"], "cite_as": {"doc_id": LINES_DOC, "page": len(pages)}}}
     request = prompts.build("write_commentary", data)
     answer = services.model.ask(request["task"], request["data"])
-    known = {g["group"] for g in groups}
+    known = {_key(g["group"]): i for i, g in enumerate(groups)}  # "DEBT & LIQUIDITY" is "Debt and liquidity"
+    given = answer.get("sections")
+    if isinstance(given, dict) and not {"headline", "paragraph"} & set(given):  # {"Valuation": {...}, ...}: names as keys
+        given = [{**v, "group": k} for k, v in given.items() if isinstance(v, dict)]
     sections = {}
-    for item in validation.as_list(answer.get("sections")):
-        if not isinstance(item, dict) or item.get("group") not in known or item["group"] in sections:
+    for item in validation.as_list(given):
+        if not isinstance(item, dict):
             continue
-        section = next(i for i, g in enumerate(groups) if g["group"] == item["group"])
+        name = next((item.get(k) for k in ("group", "section", "title", "name") if item.get(k)), "")
+        section = known.get(_key(str(name)))
+        if section is None or groups[section]["group"] in sections:
+            continue
         headline = checked(item.get("headline"), section)
         paragraph = checked(item.get("paragraph"), section)
         if headline or paragraph:
-            sections[item["group"]] = {"headline": headline[0] if headline else None, "paragraph": paragraph}
-    return {"sections": sections, "valuation": checked(answer.get("valuation"), len(groups)) if valuation["parts"] else []}
+            sections[groups[section]["group"]] = {"headline": headline[0] if headline else None, "paragraph": paragraph}
+    said = next((answer.get(k) for k in ("valuation", "valuation_summary", "valuation_commentary") if answer.get(k)), None)
+    return {"sections": sections, "valuation": checked(said, len(groups)) if valuation["parts"] else []}
 
 
 def run(company: dict, agent1: dict, agent2: dict, services, context: dict, questions: list[str] | None = None) -> dict:

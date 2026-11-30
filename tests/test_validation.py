@@ -416,3 +416,13 @@ def test_a_cited_year_inside_a_current_results_range_finds_it():
     assert s["verified"], s["issues"]
     [s] = V.check_statements([statement("Revenue CAGR was 5.53%.", {"indicator": "revenue_cagr", "period": "FY2018"})], READ, results, "FY2026")
     assert not s["verified"]  # a year outside the current result's range is not this result
+
+
+
+def test_citation_markers_written_into_the_text_are_removed():
+    # saved Microsoft report (28 November 2026): "... versus peers. [indicator:roe_common|TTM to Q1 2027; indicator:roic|peer median]"
+    text = "The P/E is 9.73x. [indicator:pe|TTM to Q3 2026; indicator:pe|peer median]"
+    [s] = V.check_statements([statement(text, {"indicator": "pe"})], READ, RESULTS, "TTM to Q3 2026")
+    assert s["text"] == "The P/E is 9.73x." and s["verified"], s
+    [s] = V.check_statements([statement("The P/E is 9.73x (cite_as: pe).", {"indicator": "pe"})], READ, RESULTS, "TTM to Q3 2026")
+    assert s["text"] == "The P/E is 9.73x."
