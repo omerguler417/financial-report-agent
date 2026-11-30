@@ -8,7 +8,6 @@ from backend.config import Settings
 from backend.fetchers.http_client import PoliteClient
 from backend.storage import Store
 
-SOURCE_ORDER = ("investor_relations_site", "regulator_or_exchange", "user_upload")
 
 
 def _filename_for(url: str, content_type: str) -> str:

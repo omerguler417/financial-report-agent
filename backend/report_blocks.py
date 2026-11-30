@@ -9,7 +9,6 @@ SECTIONS = ["Executive summary", "Your questions", "Financial summary", "Trading
 TOPICS = [("business", "Business"), ("results", "Results"), ("outlook", "Outlook")]
 SUMMARY_GROUPS = ["Valuation", "Profitability", "Debt and liquidity", "Cash flow and dividends", "Growth"]
 REPORT_SOURCE = "Source: Company filings, Verity."
-KIND_LABELS = {"management": "Management", "guidance": "Guidance", "analyst": "Analyst question or assumption"}
 DISCOUNT_NOTE = ("Peer discount = 1 − company ÷ peer median: negative means the company's multiple is above the peer median, positive "
                  "means below. pp = percentage points. These describe differences only; they are not valuation verdicts.")
 

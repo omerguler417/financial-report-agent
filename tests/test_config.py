@@ -12,8 +12,3 @@ def test_missing_or_placeholder_contact_means_not_configured(tmp_path):
     assert Settings(storage_dir=tmp_path, sec_contact_email="").sec_user_agent is None
     assert Settings(storage_dir=tmp_path, sec_contact_email="your-contact@example.com").sec_user_agent is None
     assert Settings(storage_dir=tmp_path, sec_contact_email="not-an-email").sec_user_agent is None
-
-
-def test_trading_window_default_is_60_sessions(tmp_path, monkeypatch):
-    monkeypatch.delenv("TRADING_WINDOW_SESSIONS", raising=False)
-    assert Settings(storage_dir=tmp_path).trading_window_sessions == 60

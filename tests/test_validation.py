@@ -454,3 +454,15 @@ def test_on_peers_names_the_benchmark():
                  "On a peer basis the shares look expensive."):
         assert V.wording_issues(text) == [], text
     assert V.wording_issues("With a P/E above the peer median, the shares look expensive.")  # mentioning peers is not enough
+
+
+def test_sec_form_names_are_not_figures():
+    # live Microsoft run (30 November 2026): "The 10-Q warns ..." was unverified because 10 was read as a figure
+    assert V.numbers_in("The 10-Q warns about cyber risk, as the 10-K, 20-F, 40-F, 8-K and 6-K forms do.") == []
+    assert [n[0] for n in V.numbers_in("The 10-Q shows revenue of 1,234.5 and 10 new data centres.")] == ["1,234.5", "10"]
+
+
+def test_relative_to_the_group_names_the_peer_benchmark():
+    # live Microsoft run (30 November 2026): "free cash flow generation looks expensive relative to the group" was flagged
+    assert V.wording_issues("Because P/FCF is far above the peer median, it looks expensive relative to the group.") == []
+    assert V.wording_issues("The shares look expensive.")  # still flagged without a benchmark

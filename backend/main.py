@@ -30,7 +30,6 @@ class TranscriptionRequest(BaseModel):
     output_language: str | None = None
     check_against: list[str] = []
 
-
 MAX_QUESTIONS, MAX_QUESTION_LENGTH = 3, 300
 
 
@@ -44,13 +43,11 @@ class AnalysisRequest(BaseModel):
     horizon_years: Literal[3, 5, 10] = 5  # fiscal years of history; also the window of the multi-year indicators
     questions: list[str] = []  # the user's own questions, at most three, answered by Agent 3 from the sources only
 
-
 class PeerRequest(BaseModel):
     target: dict
     candidates: list[dict]
     index_filter: str | None = None
     requested_total: int | None = None
-
 
 def create_app(settings: Settings | None = None, provider_factory=None, run=None, background_jobs: bool = True, transport=None,
                analysis_services=None) -> FastAPI:
@@ -273,10 +270,6 @@ def create_app(settings: Settings | None = None, provider_factory=None, run=None
         return Response(export(report_blocks.build(report)), media_type=media_type,
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
-    @app.post("/api/maintenance/cleanup")
-    def cleanup():
-        return {"removed_temporary_folders": store.cleanup_temp(settings.temp_retention_days)}
-
     # ---- prices and peers ----
 
     @app.get("/api/prices/{ticker}")
@@ -303,7 +296,6 @@ def create_app(settings: Settings | None = None, provider_factory=None, run=None
     # Registered last so API routes are never shadowed by static files.
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
     return app
-
 
 app = create_app()
 

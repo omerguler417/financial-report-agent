@@ -11,7 +11,7 @@ NUMBER = re.compile(r"(?<![\w.,])([-−])?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(\s?%)
 # a mispricing claim, a recommendation or a price target is never allowed.
 RELATIVE = re.compile(r"\b(cheap|expensive|fairly (?:priced|valued))\b", re.I)
 BENCHMARK = re.compile(r"\bon (?:a )?peers?(?: basis)?\b|\b(?:relative to|compared (?:with|to)|against|versus|vs\.?)\s+(?:the |its |their )?(?:own )?(?:[\w-]+ ){0,3}?"
-                       r"(?:peers?|peer (?:group|median)|history|historical (?:median|average|range)|median|average|past|"
+                       r"(?:peers?|peer (?:group|median)|group|history|historical (?:median|average|range)|median|average|past|"
                        r"(?:trading )?range)\b", re.I)
 VERDICT = re.compile(r"\b(under-?valued|over-?valued|bargain|should (?:buy|sell|hold)|(?:buy|sell|hold|investment) (?:rating|recommendation|signal)s?"
                      r"|(?:is|are|looks?) a (?:buy|sell|hold)|(?:we|I) recommend|recommend(?:s|ed)? (?:buying|selling|holding)|price target)\b", re.I)
@@ -39,12 +39,13 @@ def wording_issues(text: str) -> list[str]:
 ACCESSION = re.compile(r"\b\d{10}-\d{2}-\d{6}\b")  # SEC filing numbers are references, never figures
 AGENT_NAME = re.compile(r"\bAgents?\s+\d(?:\s*(?:,|and|&)\s*\d)*\b")  # "Agent 1", "Agents 1 and 2" name a step, not a figure
 ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")  # dates such as 2026-11-24 are not figures either
+SEC_FORM = re.compile(r"\b(?:10-K|10-Q|20-F|40-F|8-K|6-K)\b")  # SEC form names such as 10-Q are names, not figures
 
 
 def numbers_in(text: str) -> list[tuple]:
     """(as written, value, decimals, is_percent) for each number, skipping years, labels such as Q3 or FY2025, and filing numbers."""
     out = []
-    text = AGENT_NAME.sub(" ", ISO_DATE.sub(" ", ACCESSION.sub(" ", text)))
+    text = SEC_FORM.sub(" ", AGENT_NAME.sub(" ", ISO_DATE.sub(" ", ACCESSION.sub(" ", text))))
     for m in NUMBER.finditer(text):
         sign, whole, fraction, percent = m.group(1), m.group(2), m.group(3) or "", bool(m.group(4))
         value = float(whole.replace(",", "") + fraction) * (-1 if sign else 1)

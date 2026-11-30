@@ -9,7 +9,6 @@ from backend import services
 from backend.config import Settings
 from backend.errors import ProviderNotConfigured
 
-AMBIGUOUS_MARK = "[AMBIGUOUS:"
 
 TRANSLATION_RULES = """You translate financial source material for an analysis tool.
 Rules:

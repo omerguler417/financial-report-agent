@@ -84,10 +84,9 @@ TASKS = {
             "indicators in the data; quote every number exactly as written there; cite each sentence with the section's cite_as object, "
             "adding an indicator's cite_as when you quote that indicator. Vary the wording between sections; do not repeat the lines "
             "word for word. Then, in valuation, write two or three sentences explaining the valuation summary in the data (the report "
-            "already shows it, so do not repeat its sentences: say which multiples drive the result and what could explain it), keeping its "
+            "already shows it, so do not repeat its sentences: say which multiples drive the result and what could explain it). Keep its "
             "verdicts exactly: for each part of the valuation summary, use the word in its label field (expensive, cheap or fairly priced) "
-            "with that part's benchmark, never another word; citing its cite_as object, and saying what could explain the result. "
-            "Never give a buy, sell or hold view."
+            "with that part's benchmark, never another word, and cite its cite_as object. Never give a buy, sell or hold view."
         ),
         "answer_format": {"sections": [{"group": "", "headline": {"text": "", "citations": [{"doc_id": "", "page": 0}]},
                                         "paragraph": [{"text": "", "citations": [{"doc_id": "", "page": 0}]}]}],
@@ -102,7 +101,8 @@ TASKS = {
             "one after another; quote a calculated indicator only when it tells the reader something, for example a large gap to the "
             "peers or to the company's own history, an unusual level or a clear change, and in the same sentence say what it means. "
             "Choose as many as genuinely matter, no more. "
-            "the points where they disagree or where an assumption conflicts with what management or the reports say, and the main risks. "
+            "Then give the points where the reports and the call disagree, or where an analyst's assumption conflicts with what "
+            "management or the reports say, and the main risks. "
             "Use only statements and numbers given in the data, cite each one exactly as it was cited there (a document id with its page, "
             "or a cite_as object), and say who said each "
             "position in a disagreement. To mention a calculated indicator, quote its value exactly as given and copy its cite_as object "

@@ -80,8 +80,6 @@ class Settings:
     # Prices
     # Extra market closures (YYYY-MM-DD) not covered by the holiday rules, such as days of mourning.
     extra_market_closures: list = field(default_factory=lambda: _env_list("EXTRA_MARKET_CLOSURES", []))
-    # Average daily trading volume and traded value: number of latest completed trading sessions.
-    trading_window_sessions: int = field(default_factory=lambda: _env("TRADING_WINDOW_SESSIONS", 60, int))
 
     # SEC EDGAR identification. The real contact lives only in the local .env (SEC_CONTACT_EMAIL), never in tracked files.
     sec_app_name: str = field(default_factory=lambda: _env("SEC_APP_NAME", "FinancialAnalysisAgent"))
