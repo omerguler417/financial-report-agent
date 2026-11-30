@@ -188,11 +188,6 @@ class Store:
         self._write_meta(meta)
         return meta
 
-    def mark_checked(self, meta: dict, now=None) -> dict:
-        meta["last_checked_at"] = _iso(now or utcnow())
-        self._write_meta(meta)
-        return meta
-
     def delete_document(self, doc_id: str) -> None:
         directory = self._doc_dir(doc_id)
         if not directory.exists():

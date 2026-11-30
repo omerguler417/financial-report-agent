@@ -34,12 +34,3 @@ def retrieve_document(url: str, store: Store, client: PoliteClient, settings: Se
     if existing is None:
         return meta, "new"
     return meta, "updated" if len(meta["versions"]) > versions_before else "unchanged"
-
-
-def missing_document_notice(description: str, tried: list[str]) -> dict:
-    """What to tell the user when a document cannot be found anywhere: name it and offer an upload."""
-    return {
-        "missing": description,
-        "sources_tried": tried,
-        "next_step": "Upload the document if you have it. Another reporting period will not be substituted.",
-    }

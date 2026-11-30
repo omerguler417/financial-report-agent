@@ -13,3 +13,6 @@ data/store/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# macOS folder settings
+.DS_Store
